@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,setCheck,setScore,parseProgress,grade,countDone} from '../src/model/progress.ts';
+import {parseRoute,routeHash} from '../src/model/routes.ts';
+const r={checkCount:2,questionCount:3};
+test('lesson completion requires checks and perfect test',()=>{let p=fresh();p=setScore(p,0,3,r);assert.equal(p.done[0],false);p=setCheck(p,0,0,true,r);p=setCheck(p,0,1,true,r);assert.equal(p.done[0],true);assert.equal(countDone(p,1),1);p=setCheck(p,0,0,false,r);assert.equal(p.done[0],false)});
+test('best score preserved',()=>{const p=setScore(setScore(fresh(),0,3,r),0,1,r);assert.equal(p.scores[0],3)});
+test('import recalculates completion and drops malformed fields',()=>{const p=parseProgress({...fresh(),done:{0:true},scores:{0:99},checks:{0:{0:true,1:'yes'}},notes:{0:'note'},exam:19},[r],18);assert.equal(p.done[0],false);assert.equal(p.notes[0],'note');assert.equal(p.exam,null);assert.equal(p.checks[0][1],undefined)});
+test('previous progress round trip',()=>{const p=setCheck(setCheck(setScore(fresh(),0,3,r),0,0,true,r),0,1,true,r);assert.deepEqual(parseProgress(JSON.parse(JSON.stringify(p)),[r],18),p)});
+test('bad import rejected',()=>assert.throws(()=>parseProgress({current:9},[r],18)));
+test('grading',()=>{assert.equal(grade({0:0},[0,1]),null);assert.equal(grade({0:0,1:2},[0,1]),1);assert.equal(grade({0:0,1:1},[0,1]),2)});
+test('hash route round trip and invalid index',()=>{const r={view:'lesson',index:17} as const;assert.deepEqual(parseRoute(routeHash(r),18),r);assert.deepEqual(parseRoute('#/lesson/19',18),{view:'home'});assert.deepEqual(parseRoute('#/lab',18),{view:'lab'})});

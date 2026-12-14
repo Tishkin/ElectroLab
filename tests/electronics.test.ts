@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {ohm,divider,led,rc,pwm,fault} from '../src/model/electronics.ts';
+const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-10,`${a} != ${b}`);
+test('Ohm and power',()=>{near(ohm(5,1000).current,.005);near(ohm(5,1000).power,.025)});
+test('unloaded divider',()=>near(divider(5,1000,1000).output,2.5));
+test('LED model',()=>{near(led(5,330,2).current,3/330);near(led(1,330,2).current,0)});
+test('RC time constant',()=>{near(rc(5,10,100,1).tau,1);near(rc(5,10,100,1).output,5*(1-Math.exp(-1)))});
+test('PWM average and period',()=>{near(pwm(5,25,500).average,1.25);near(pwm(5,25,500).period,2);near(pwm(5,25,500).high,.5)});
+test('fault modes',()=>{assert.equal(fault('open').node,null);assert.equal(fault('power').supply,0);assert.equal(fault('reverse').current,0);near(fault('short').current,5/680)});

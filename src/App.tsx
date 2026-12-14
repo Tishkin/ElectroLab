@@ -1,0 +1,15 @@
+import {useEffect,useState} from 'react';
+import {lessons,stages} from './data/course';
+import {useProgress} from './model/useProgress';
+import {countDone} from './model/progress';
+import {parseRoute,routeHash,type Route} from './model/routes';
+import {Home,LessonPage} from './pages/CoursePages';
+import {LabPage,ExamPage,KitPage} from './pages/ToolPages';
+export default function App(){
+ const props=useProgress();const {progress,setProgress}=props;const [route,setRoute]=useState(()=>parseRoute(location.hash,lessons.length));const [menu,setMenu]=useState(false);const current=route.view==='lesson'?route.index:progress.current;const stage=lessons[current].stage;const [openStages,setOpenStages]=useState<number[]>([stage]);
+ useEffect(()=>{const onHash=()=>{setRoute(parseRoute(location.hash,lessons.length));setMenu(false);window.scrollTo(0,0)};window.addEventListener('hashchange',onHash);return()=>window.removeEventListener('hashchange',onHash)},[]);
+ useEffect(()=>{if(route.view==='lesson'){const i=route.index;setProgress(p=>p.current===i?p:{...p,current:i})}},[route,setProgress]);
+ useEffect(()=>{setOpenStages(s=>s.includes(stage)?s:[...s,stage])},[stage]);
+ const done=countDone(progress,lessons.length),percent=Math.round(done/lessons.length*100);const nav:[string,Route][]=[['Главная',{view:'home'}],['Курс',{view:'lesson',index:current}],['Лаборатория',{view:'lab'}],['Экзамен',{view:'exam'}],['Инструменты',{view:'kit'}]];
+ return <><header><a className="brand tile-link" href="#/">Electro<b>Lab</b> <span className="tag">v1.0</span></a><button className="ghost mobile" aria-expanded={menu} onClick={()=>setMenu(m=>!m)}>☰ Уроки</button><nav className="nav" aria-label="Разделы">{nav.map(([title,r])=><a key={title} className={route.view===r.view?'active':''} aria-current={route.view===r.view?'page':undefined} href={routeHash(r)} onClick={()=>setMenu(false)}>{title}</a>)}</nav></header><div className="shell"><aside className={`side ${menu?'open':''}`}><h3>Твой прогресс</h3><div className="row between"><b>{done} из {lessons.length} уроков</b><span className="muted">{percent}%</span></div><div className="track" role="progressbar" aria-label="Прогресс курса" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><div className="fill" style={{width:`${percent}%`}}/></div>{stages.map((s,si)=><div className="stage" key={s}><button className="stage-toggle" aria-expanded={openStages.includes(si)} onClick={()=>setOpenStages(a=>a.includes(si)?a.filter(x=>x!==si):[...a,si])}>{openStages.includes(si)?'▾':'▸'} {si+1}. {s}</button>{openStages.includes(si)&&lessons.map((l,i)=>l.stage===si?<a key={i} href={routeHash({view:'lesson',index:i})} onClick={()=>setMenu(false)} className={`lesson-link ${route.view==='lesson'&&route.index===i?'active':''}`}><span className="mark">{progress.done[i]?'✓':String(i+1).padStart(2,'0')}</span>{l.title}</a>:null)}</div>)}</aside><main>{route.view==='home'?<Home {...props}/>:route.view==='lesson'?<LessonPage key={route.index} index={route.index} {...props}/>:route.view==='lab'?<LabPage/>:route.view==='exam'?<ExamPage {...props}/>:<KitPage {...props}/>}</main></div></>
+}
